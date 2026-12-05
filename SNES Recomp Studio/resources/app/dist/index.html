@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SNES Recomp Studio</title>
+<style>
+:root {
+  --bg: #0c0a10; --panel: #17131d; --panel2: #1d1825; --line: #2c2536; --line2: #3a3147;
+  --text: #f1ecf6; --muted: #a497b3; --dim: #6e6380;
+  --accent: #8f7cf0; --accent2: #c9b8ff; --ok: #3ddc97; --warn: #ffb547; --bad: #ff5d6c;
+  --mono: "Cascadia Mono", "Consolas", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line2); background: var(--panel2); border-radius: 8px; padding: 7px 13px; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: linear-gradient(135deg, #5b48c9, #8a5bd6); border-color: transparent; font-weight: 600; }
+button.primary:hover:not(:disabled) { filter: brightness(1.12); }
+button.small { padding: 4px 9px; font-size: 12.5px; }
+input[type=text] { font: inherit; color: var(--text); background: #100d15; border: 1px solid var(--line2); border-radius: 8px; padding: 7px 10px; outline: none; width: 100%; }
+input:focus { border-color: var(--accent); }
+.app { display: grid; grid-template-columns: 290px 1fr; grid-template-rows: 58px 1fr; height: 100vh; }
+header { grid-column: 1 / 3; display: flex; align-items: center; gap: 16px; padding: 0 18px; border-bottom: 1px solid var(--line); background: #110e16; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+.logo .mark { width: 30px; height: 30px; border-radius: 50%; background: #cfcbd6; position: relative; }
+.logo .mark::before { content: ""; position: absolute; left: 5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: #5b48c9; box-shadow: 12px 0 0 #8a5bd6, 0 12px 0 #c8c4d0, 12px 12px 0 #a99fd8; }
+.logo small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line2); color: var(--muted); white-space: nowrap; }
+.chip.ok { color: var(--ok); border-color: #1d5a43; }
+.chip.bad { color: var(--bad); border-color: #6b2a35; }
+aside { border-right: 1px solid var(--line); background: #110e16; display: flex; flex-direction: column; min-height: 0; }
+aside .head { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.projects { overflow: auto; padding: 0 10px 12px; flex: 1; }
+.proj { padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; margin-bottom: 6px; }
+.proj:hover { background: var(--panel); }
+.proj.sel { background: var(--panel2); border-color: var(--line2); }
+.proj .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj .s { color: var(--muted); font-size: 12px; }
+.side-foot { padding: 12px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+main { display: grid; grid-template-columns: minmax(360px, 440px) 1fr; min-height: 0; min-width: 0; }
+.steps { overflow: auto; padding: 16px; border-right: 1px solid var(--line); }
+.game { padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 14px; }
+.game h2 { margin: 0 0 4px; font-size: 18px; }
+.game .meta { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+.game .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.warnbox { margin-top: 10px; font-size: 12.5px; color: var(--warn); }
+.step { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 8px; }
+.step .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; background: #251f2e; color: var(--muted); }
+.step.done .num { background: #123a2b; color: var(--ok); }
+.step.running .num { background: #261f45; color: var(--accent); animation: pulse 1.2s infinite; }
+.step.failed .num { background: #3d1820; color: var(--bad); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px #e4394b22; } }
+.step .nm { font-weight: 600; }
+.step .ds { color: var(--muted); font-size: 12px; }
+.section { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; margin: 16px 2px 8px; }
+.runall { width: 100%; padding: 11px; font-size: 15px; margin-bottom: 6px; }
+.note { font-size: 12px; color: var(--muted); padding: 10px 12px; border: 1px dashed var(--line2); border-radius: 10px; margin-top: 12px; }
+.console { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ctool { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.ctool .title { font-weight: 600; }
+.ctool .grow { flex: 1; }
+.badge { font-size: 11.5px; padding: 2px 8px; border-radius: 99px; background: #251f2e; color: var(--muted); }
+.badge.running { background: #261f45; color: var(--accent); }
+.badge.success { background: #123a2b; color: var(--ok); }
+.badge.failed { background: #3d1820; color: var(--bad); }
+.log { flex: 1; overflow: auto; font: 12.5px/1.5 var(--mono); padding: 10px 14px; background: #08070b; white-space: pre-wrap; word-break: break-all; }
+.log .stderr { color: #ff8f99; }
+.log .ui { color: var(--accent2); }
+.log .cmd { color: #b9a6ff; }
+.empty { margin: auto; text-align: center; color: var(--muted); max-width: 520px; padding: 30px; grid-column: 1 / 3; align-self: center; }
+.empty h2 { color: var(--text); margin: 0 0 8px; }
+.drop { border: 2px dashed var(--line2); border-radius: 14px; padding: 28px; margin-top: 18px; }
+.err { color: var(--bad); font-size: 12.5px; min-height: 1em; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><div class="mark"></div><div>SNES Recomp Studio<small>SNES games as native PC programs</small></div></div>
+    <div class="tools" id="tools"></div>
+  </header>
+  <aside>
+    <div class="head">
+      <button class="primary" id="addBtn">+ Add SNES ROM</button>
+      <input type="text" id="pathIn" placeholder="…or paste a .sfc / .smc path and press Enter" />
+      <div class="err" id="addErr"></div>
+    </div>
+    <div class="projects" id="projects"></div>
+    <div class="side-foot" id="foot">Projects are saved next to the Studio.</div>
+  </aside>
+  <main id="main"></main>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let state = { projects: [], sel: null, job: null, jobFrom: 0, lines: [] };
+try { state.sel = localStorage.getItem("snesrs.sel"); } catch {}
+
+async function api(url, body) {
+  const r = await fetch(url, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+const STEPS = [
+  { id: "recompile", n: 1, nm: "Recompile", ds: "Translate the game's 65816 code into C. Code found while playing is added each time." },
+  { id: "build", n: 2, nm: "Build exe", ds: "Compile the C code with the graphics (PPU), sound (SPC700 + DSP) and cartridge runtime into a Windows program." },
+  { id: "explore", n: 3, nm: "Auto-learn", ds: "Play the game by itself (title screen, menus, a bit of play) to find more code, then rebuild." },
+  { id: "play", n: 4, nm: "Play", ds: "Start the exe. Close it and Rebuild to fold in anything it had to interpret." },
+];
+
+function renderTools(t) {
+  $("#tools").innerHTML = [
+    `<span class="chip ${t.vs ? "ok" : "bad"}">${t.vs ? esc(t.vs) : "Visual Studio C++ missing"}</span>`,
+    `<span class="chip ${t.cmake ? "ok" : "bad"}">CMake</span>`,
+    `<span class="chip ${t.sdl2 ? "ok" : "bad"}">SDL2</span>`,
+    `<span class="chip ${t.ghidra && t.ghidra.found && t.ghidra.cpus.cpu ? "ok" : ""}" title="${t.ghidra && t.ghidra.found ? esc(t.ghidra.dir) : "Optional: install Ghidra 12+ in ~/.local/opt"}">${t.ghidra && t.ghidra.found ? "Ghidra " + esc(t.ghidra.version) + (t.ghidra.cpus.cpu ? "" : " (no 65816)") : "Ghidra not found"}</span>`,
+  ].join("");
+  state.tools = t;
+}
+
+function renderList() {
+  const el = $("#projects");
+  if (!state.projects.length) { el.innerHTML = `<div class="proj"><div class="s">No games yet.</div></div>`; return; }
+  el.innerHTML = state.projects.map((p) => `<div class="proj ${p.id === state.sel ? "sel" : ""}" data-id="${esc(p.id)}">
+    <div class="t">${esc(p.title)}</div>
+    <div class="s">${esc(p.info.mapping)} · ${p.info.romKB} KB${p.exe ? " · exe ready" : ""}${p.running ? " · playing" : ""}</div></div>`).join("");
+  el.querySelectorAll(".proj[data-id]").forEach((d) => (d.onclick = () => select(d.dataset.id)));
+}
+
+function stepClass(p, s) {
+  if (p.job && p.job.status === "running" && (p.job.step === s.id || p.job.step === "all")) return "running";
+  const st = p.steps[s.id];
+  if (s.id === "build" && p.exe) return "done";
+  return st ? (st.ok ? "done" : "failed") : "";
+}
+
+function renderMain() {
+  const p = state.projects.find((x) => x.id === state.sel);
+  const m = $("#main");
+  if (!p) {
+    m.innerHTML = `<div class="empty"><h2>Add a SNES game</h2><p>Choose a <b>.sfc</b> or <b>.smc</b> ROM you own. The Studio recompiles its code to C, builds a Windows exe, and teaches itself any code it missed by playing the game.</p>
+    <div class="drop">Click <b>+ Add SNES ROM</b>, or paste the path of a .sfc or .smc file in the box on the left.</div></div>`;
+    return;
+  }
+  const busy = p.job && p.job.status === "running";
+  const i = p.info;
+  m.innerHTML = `<div class="steps">
+    <div class="game"><h2>${esc(p.title)}</h2>
+      <div class="meta">${esc(i.name || "")} · ${esc(i.mapping)} · ${i.romKB} KB ROM${i.sramKB ? ` · ${i.sramKB} KB save RAM` : ""}${i.fast ? " · FastROM" : ""}</div>
+      <div class="meta">${p.report ? `${p.report.blocks} blocks, ${p.report.instructions} instructions recompiled` : "not recompiled yet"} · ${p.learned} learned start(s)</div>
+      ${i.supported ? "" : `<div class="warnbox">This game uses ${esc(i.chip)}, which is not supported yet, so it will probably not run correctly.</div>`}
+      ${i.pal ? `<div class="warnbox">This looks like a PAL ROM; it runs at NTSC speed.</div>` : ""}
+      <div class="row">
+        <button class="small" data-open="exe">Open folder</button>
+        <button class="small" id="renameBtn">Rename</button>
+        ${busy || p.running ? `<button class="small" id="stopBtn">Stop</button>` : ""}
+      </div>
+    </div>
+    <button class="primary runall" data-step="all" ${busy ? "disabled" : ""}>Make PC version</button>
+    <div class="section">Steps</div>
+    ${STEPS.map((s) => `<div class="step ${stepClass(p, s)}"><div class="num">${s.n}</div><div><div class="nm">${s.nm}</div><div class="ds">${s.ds}</div></div>
+      <button class="small" data-step="${s.id}" ${busy ? "disabled" : ""}>${s.id === "play" ? "Play" : "Run"}</button></div>`).join("")}
+    <div class="section">Ghidra</div>
+    <div class="step ${p.steps.ghidra ? (p.steps.ghidra.ok ? "done" : "failed") : ""} ${p.job && p.job.status === "running" && p.job.step === "ghidra" ? "running" : ""}"><div class="num">G</div><div><div class="nm">Analyse &amp; decompile with Ghidra</div><div class="ds">Make a Ghidra project of the game (65816, ROM banks as the CPU sees them, PPU/DMA registers named, vectors and learned code with their M/X flags as entry points) and decompile every function to C.</div>
+      <label class="ds"><input type="checkbox" id="ghidraOpt" ${p.options && p.options.ghidra ? "checked" : ""}> Also do this with <b>Make PC version</b></label>
+      ${p.ghidraProject ? `<div class="row"><button class="small" id="ghidraOpenBtn">Open in Ghidra</button><button class="small" data-open="ghidra">Decompiled C</button></div>` : ""}</div>
+      <button class="small" data-step="ghidra" ${busy || !(state.tools && state.tools.ghidra && state.tools.ghidra.found && state.tools.ghidra.cpus.cpu) ? "disabled" : ""}>Run</button></div>
+    <div class="section">Game doesn't work?</div>
+    <div class="step"><div class="num">?</div><div><div class="nm">Rebuild with what it learned</div><div class="ds">After playing further than Auto-learn got, rebuild so that part is recompiled too.</div></div>
+      <button class="small" data-step="all" ${busy ? "disabled" : ""}>Rebuild</button></div>
+    <div class="step"><div class="num">↺</div><div><div class="nm">Forget learned code</div><div class="ds">Set aside the learned list (kept as a backup file) if a rebuild made things worse.</div></div>
+      <button class="small" data-step="forget" ${busy ? "disabled" : ""}>Forget</button></div>
+    <div class="note">Anything the recompiler did not see still runs, through the built-in 65816 interpreter, so games keep working while the Studio learns. Controls: arrows = D-pad, X = A, Z = B, S = X, A = Y, Q = L, W = R, Enter = Start, Right Shift = Select, F11 = fullscreen, F5 = reset.</div>
+  </div>
+  <div class="console">
+    <div class="ctool"><span class="title">Log</span><span class="badge ${p.job ? p.job.status : ""}" id="jobBadge">${p.job ? esc(p.job.step + " · " + p.job.status) : "idle"}</span><span class="grow"></span></div>
+    <div class="log" id="log"></div>
+  </div>`;
+  m.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => run(p.id, b.dataset.step)));
+  m.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => api("/api/open", { id: p.id, what: b.dataset.open })));
+  const go = $("#ghidraOpt"); if (go) go.onchange = () => api("/api/options", { id: p.id, options: { ghidra: go.checked } }).then(refresh);
+  const gb = $("#ghidraOpenBtn"); if (gb) gb.onclick = () => api("/api/ghidra-open", { id: p.id }).catch((e) => alert(e.message));
+  const sb = $("#stopBtn"); if (sb) sb.onclick = () => api("/api/stop", { id: p.id }).then(refresh);
+  $("#renameBtn").onclick = async () => { const t = prompt("Name for the game and its exe:", p.title); if (t) { await api("/api/rename", { id: p.id, title: t }); refresh(); } };
+  paintLog();
+}
+
+function paintLog() {
+  const el = $("#log");
+  if (!el) return;
+  const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  el.innerHTML = state.lines.map((l) => `<div class="${l.k}">${esc(l.t)}</div>`).join("");
+  if (atEnd) el.scrollTop = el.scrollHeight;
+}
+
+function select(id) {
+  state.sel = id;
+  try { localStorage.setItem("snesrs.sel", id); } catch {}
+  const p = state.projects.find((x) => x.id === id);
+  state.job = p && p.job ? p.job.id : null; state.jobFrom = 0; state.lines = [];
+  renderList(); renderMain();
+}
+
+async function run(id, step) {
+  try {
+    const r = await api("/api/run", { id, step });
+    state.job = r.job; state.jobFrom = 0; state.lines = [];
+    await refresh();
+  } catch (e) { state.lines.push({ k: "stderr", t: e.message }); paintLog(); }
+}
+
+async function addPath(path) {
+  $("#addErr").textContent = "";
+  try { const r = await api("/api/add", { path }); await refresh(); select(r.project.id); } catch (e) { $("#addErr").textContent = e.message; }
+}
+$("#addBtn").onclick = async () => {
+  $("#addErr").textContent = "";
+  try { const r = await api("/api/pick", {}); if (r.project) { await refresh(); select(r.project.id); } } catch (e) { $("#addErr").textContent = e.message; }
+};
+$("#pathIn").onkeydown = (e) => { if (e.key === "Enter" && e.target.value.trim()) { addPath(e.target.value); e.target.value = ""; } };
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f && f.path) addPath(f.path);
+  else $("#addErr").textContent = "Drop did not give a file path; use Add SNES ROM instead.";
+});
+
+let lastSig = "";
+async function refresh() {
+  try {
+    const r = await api("/api/projects");
+    state.projects = r.projects;
+    $("#foot").textContent = "Projects: " + r.root + "\\Projects";
+    const p = state.projects.find((x) => x.id === state.sel);
+    if (p && p.job && p.job.id !== state.job) { state.job = p.job.id; state.jobFrom = 0; state.lines = []; }
+    const sig = JSON.stringify(state.projects.map((x) => [x.id, x.exe, x.running, x.job, x.steps, x.learned, x.title, x.report && x.report.blocks])) + state.sel;
+    if (sig !== lastSig) { lastSig = sig; renderList(); renderMain(); }
+  } catch {}
+}
+async function pollJob() {
+  if (state.job) {
+    try {
+      const r = await api(`/api/job/${state.job}?from=${state.jobFrom}`);
+      if (r.lines.length) { state.lines.push(...r.lines); state.jobFrom = r.total; if (state.lines.length > 4000) state.lines.splice(0, state.lines.length - 4000); paintLog(); }
+      const b = $("#jobBadge"); if (b) { b.className = "badge " + r.status; b.textContent = r.step + " · " + r.status; }
+    } catch {}
+  }
+}
+api("/api/tools").then(renderTools).catch(() => {});
+refresh();
+setInterval(refresh, 1500);
+setInterval(pollJob, 400);
+</script>
+</body>
+</html>

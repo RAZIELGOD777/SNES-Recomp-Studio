@@ -1,0 +1,8 @@
+{
+  "name": "snes-recomp-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn SNES games into native PC programs",
+  "main": "electron/main.cjs",
+  "type": "module"
+}
