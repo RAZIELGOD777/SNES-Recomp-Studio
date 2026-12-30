@@ -1,0 +1,67 @@
+// SNES Studio menu. ABI order matches the action table in dist/index.html.
+// 0..3 individual stages, 4 full build, 5 Ghidra, 6 forget, 7 stop.
+@export("allowed")
+pub fn allowed(action: i32, busy: bool, running: bool, ghidra: bool) -> bool {
+    if action == 7 { return busy || running }
+    if busy || running || action < 0 || action > 6 { return false }
+    action != 5 || ghidra
+}
+
+// Idle, working, complete, failed.
+@export("phase")
+pub fn phase(active: bool, built: bool, result: i32) -> i32 {
+    if active { return 1 }
+    if built || result == 1 { return 2 }
+    if result == -1 { return 3 }
+    0
+}
+
+@export("navigate")
+pub fn navigate(current: i32, delta: i32, count: i32) -> i32 {
+    if count <= 0 { return -1 }
+    if current < 0 || current >= count { return 0 }
+    if delta < 0 { return if current == 0 { count - 1 } else { current - 1 } }
+    if current == count - 1 { 0 } else { current + 1 }
+}
+
+fn distance(x: i32) -> i32 {
+    if x < 0 { -x } else { x }
+}
+
+fn tower(x: i32, y: i32, tip: i32, width: i32) -> bool {
+    let d = distance(x)
+    let h = y - tip
+    if h < 0 { return false }
+    if h <= width * 3 { return d * 3 <= h }
+    d < width && !(d == 1 && h % 9 < 4)
+}
+
+// A 320 x 96 indexed landscape. The water mirrors the skyline in broken bands.
+@export("pixel")
+pub fn pixel(x: i32, y: i32) -> i32 {
+    if x < 0 || y < 0 || x >= 320 || y >= 96 { return 0 }
+    let seed = (x * 79 + y * 991 + x * y * 31) % 7919
+    let water = y >= 78
+    let v = if water { 155 - y } else { y }
+    let u = if water { x + (y * 17 + x / 13) % 9 - 4 } else { x }
+    let dx = u - 164
+    let dy = v - 43
+    let r = dx * dx + dy * dy
+    let ridge = distance((u + 40) % 84 - 42) / 2 + distance((u + 9) % 29 - 14) / 2
+    if water && (seed % 7 < 2 || y % 4 == 0) { return 1 }
+    if v > 73 - distance(u - 160) / 6 - ridge / 3 { return 0 }
+    if v > 69 - ridge && distance(dx) > 29 { return 2 }
+    if v > 65 + distance(dx) / 4 { return 0 }
+    if tower(dx, v, 12, 8) || tower(dx - 14, v, 28, 6) || tower(dx + 12, v, 22, 5) || tower(dx + 21, v, 40, 4) || tower(dx - 23, v, 36, 4) { return 0 }
+    if r < 1156 {
+        if water { return 4 }
+        if v % 13 == 3 && dx > 9 { return 4 }
+        return if r > 1050 { 7 } else { 6 }
+    }
+    if seed % 157 == 1 { return 7 }
+    if v > 62 - ridge { return 3 }
+    if r < 1900 || v > 43 { return 4 }
+    if r < 3200 || v > 26 { return 3 }
+    if v > 12 { return 2 }
+    1
+}

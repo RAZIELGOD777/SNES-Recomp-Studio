@@ -13,7 +13,7 @@ async function createWindow() {
   }
   const win = new BrowserWindow({
     width: 1240, height: 820, minWidth: 940, minHeight: 600,
-    title: "SNES Recomp Studio", backgroundColor: "#0d0b14", autoHideMenuBar: true, show: false,
+    title: "SNES Recomp Studio", backgroundColor: "#0d090c", autoHideMenuBar: true, show: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false },
   });
   win.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith("http")) shell.openExternal(url); return { action: "deny" }; });
@@ -22,3 +22,4 @@ async function createWindow() {
 }
 app.whenReady().then(() => createWindow().catch((err) => { dialog.showErrorBox("SNES Recomp Studio failed to start", String(err && err.stack ? err.stack : err)); app.quit(); }));
 app.on("window-all-closed", () => app.quit());
+

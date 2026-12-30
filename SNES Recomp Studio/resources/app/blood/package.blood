@@ -1,0 +1,4 @@
+Package {
+    name: "studio",
+    ffi: Ffi { symbols: ["allowed", "phase", "navigate", "pixel"] },
+}
